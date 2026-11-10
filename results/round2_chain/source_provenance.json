@@ -1,0 +1,17 @@
+{
+  "llvm_commit": "93941bb7d0382605754ab1d0912231d72f67ffe6",
+  "files": {
+    "bolt/lib/Passes/ReorderAlgorithm.cpp": {
+      "upstream_sha256": "e776f180d4ccd8adc1512c1087236786b10171ea712e7e128d03b67ef5d4f0c9",
+      "post_patch_sha256": "5407b128057dcceea019b2a8a39f6a732c5d12769b9b989137293e53f49a8b7e"
+    },
+    "bolt/include/bolt/Passes/ReorderAlgorithm.h": {
+      "upstream_sha256": "813420e9727bee322a309aa0fab10c414031e0609532cefa1557ea50d513e25b",
+      "post_patch_sha256": "c63577cbd169d99b1feb293134c59d42a8acd6159a37fef104cb1f58e8de008a"
+    },
+    "bolt/lib/Passes/BinaryPasses.cpp": {
+      "upstream_sha256": "9a52f46a6fee1353c6aff39f69485973c7d16d41e5d66ea29de51c582965ea7a",
+      "post_patch_sha256": "77dd6808a81ce039d71e30c288edb2ff90361a54ff65e016dded5cab52e92458"
+    }
+  }
+}

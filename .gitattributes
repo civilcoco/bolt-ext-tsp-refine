@@ -1,0 +1,5 @@
+# Preserve exact bytes: submitted evidence and SHA256SUMS depend on them.
+# Shell scripts already use LF in the submitted files.
+* -text
+*.tar.gz binary
+*.zip binary

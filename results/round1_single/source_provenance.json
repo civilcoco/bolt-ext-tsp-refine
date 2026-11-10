@@ -1,0 +1,13 @@
+{
+  "upstream": "https://github.com/llvm/llvm-project",
+  "revision": "93941bb7d0382605754ab1d0912231d72f67ffe6",
+  "retrieved_date": "2026-11-09",
+  "archive_url": "https://codeload.github.com/llvm/llvm-project/tar.gz/93941bb7d0382605754ab1d0912231d72f67ffe6",
+  "archive_bytes": 327435134,
+  "archive_sha256": "3478cb48a4503dca69e8bb55c755b40d7b462ed819d6930e49fd23762a9039bf",
+  "post_patch_sha256": {
+    "bolt/lib/Passes/ReorderAlgorithm.cpp": "572c7837b789b510b836a762c876d138231b2778b32c46847b75de1e04470f40",
+    "bolt/include/bolt/Passes/ReorderAlgorithm.h": "c63577cbd169d99b1feb293134c59d42a8acd6159a37fef104cb1f58e8de008a",
+    "bolt/lib/Passes/BinaryPasses.cpp": "77dd6808a81ce039d71e30c288edb2ff90361a54ff65e016dded5cab52e92458"
+  }
+}

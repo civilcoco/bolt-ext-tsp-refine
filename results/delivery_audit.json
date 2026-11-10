@@ -1,0 +1,11 @@
+{
+  "image_sha256": "4b9b25e43325130edd512cde624e7dbf15585868f0d54d74b460f251336d2cce",
+  "image_bytes": 78045528,
+  "original_evidence_files": 312,
+  "image_payload_hashes_checked": 16,
+  "archived_elf_files": 32,
+  "formal_timing_rows": 300,
+  "correctness_rows": 150,
+  "option_gates": 20,
+  "passed": true
+}

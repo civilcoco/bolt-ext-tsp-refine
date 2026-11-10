@@ -1,0 +1,8 @@
+{
+  "cycles:u": "Error:\nNo permission to enable cycles:u event.\n\n\n",
+  "instructions:u": "Error:\nNo permission to enable instructions:u event.\n\n\n",
+  "branches:u": "Error:\nNo permission to enable branches:u event.\n\n\n",
+  "branch-misses:u": "Error:\nNo permission to enable branch-misses:u event.\n\n\n",
+  "L1-icache-load-misses:u": "Error:\nNo permission to enable L1-icache-load-misses event.\n\n\n",
+  "iTLB-load-misses:u": "Error:\nNo permission to enable iTLB-load-misses event.\n\n\n"
+}

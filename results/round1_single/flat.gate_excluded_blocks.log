@@ -1,0 +1,62 @@
+BOLT-INFO: Target architecture: x86_64
+BOLT-INFO: BOLT version: 93941bb7d0382605754ab1d0912231d72f67ffe6
+BOLT-INFO: first alloc address is 0x400000
+BOLT-INFO: creating new program header table at address 0x600000, offset 0x200000
+BOLT-WARNING: debug info will be stripped from the binary. Use -update-debug-sections to keep it.
+BOLT-INFO: enabling relocation mode
+BOLT-INFO: enabling lite mode
+BOLT-INFO: pre-processing profile using branch profile reader
+BOLT-INFO: 6 out of 11 functions in the binary (54.5%) have non-empty execution profile
+BOLT-INFO: 3 functions with profile could not be optimized
+BOLT-INFO: profile for 1 objects was ignored
+BOLT-INFO: profile quality metrics for the hottest 6 functions (reporting top 5% values): function CFG discontinuity 0.00%; call graph flow conservation gap 0.00%; CFG flow conservation gap 0.00% (weighted) 0.00% (worst); exception handling usage 0.00% (of total BBEC) 0.00% (of total InvokeEC)
+BOLT-INFO: 31 instructions were shortened
+BOLT-INFO: removed 3 empty blocks
+BOLT-INFO: basic block reordering modified layout of 1 functions (16.67% of profiled, 7.69% of total)
+BOLT-INFO: splitting separates 111 hot bytes from 19 cold bytes (85.38% of split functions is hot).
+BOLT-INFO: 0 Functions were reordered by LoopInversionPass
+BOLT-INFO: program-wide dynostats after all optimizations before SCTC and FOP:
+
+                   4 : executed forward branches
+                   1 : taken forward branches
+             4000000 : executed backward branches
+             3999999 : taken backward branches
+                   0 : executed unconditional branches
+             4000007 : all function calls
+                   3 : indirect calls
+                   2 : PLT calls
+            40000058 : executed instructions
+                   8 : executed load instructions
+                   4 : executed store instructions
+                   0 : taken jump table branches
+                   0 : taken unknown indirect branches
+             4000004 : total branches
+             4000000 : taken branches
+                   4 : non-taken conditional branches
+             4000000 : taken conditional branches
+             4000004 : all conditional branches
+
+                   4 : executed forward branches (=)
+                   0 : taken forward branches (-100.0%)
+             4000000 : executed backward branches (=)
+             3999999 : taken backward branches (=)
+                   0 : executed unconditional branches (=)
+             4000007 : all function calls (=)
+                   3 : indirect calls (=)
+                   2 : PLT calls (=)
+            40000057 : executed instructions (+0.0%)
+                   8 : executed load instructions (=)
+                   4 : executed store instructions (=)
+                   0 : taken jump table branches (=)
+                   0 : taken unknown indirect branches (=)
+             4000004 : total branches (=)
+             3999999 : taken branches (-0.0%)
+                   5 : non-taken conditional branches (+25.0%)
+             3999999 : taken conditional branches (-0.0%)
+             4000004 : all conditional branches (=)
+
+BOLT-INFO: padding code to 0xa00000 to accommodate hot text
+BOLT-INFO: patched build-id (flipped first and last bits)
+BOLT-INFO: setting _end to 0xa00180
+BOLT-INFO: setting __hot_start to 0x800000
+BOLT-INFO: setting __hot_end to 0x8005e6

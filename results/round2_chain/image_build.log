@@ -1,0 +1,27 @@
+make: Entering directory '/sdc/ysh/bolt_course_20261109/workloads'
+make: Nothing to be done for 'all'.
+make: Leaving directory '/sdc/ysh/bolt_course_20261109/workloads'
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            BuildKit is currently disabled; enable it by removing the DOCKER_BUILDKIT=0
+            environment-variable.
+
+Sending build context to Docker daemon  53.95MB
+Step 1/6 : FROM bolt-course-runtime-base:20261109
+ ---> f37f6792e117
+Step 2/6 : ENV CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+ ---> Using cache
+ ---> af625a99779b
+Step 3/6 : COPY install/ /usr/local/
+ ---> 62dd0026ae3a
+Step 4/6 : COPY work/ /work/
+ ---> e5302dccb399
+Step 5/6 : WORKDIR /work
+ ---> Running in 1609050f9673
+ ---> Removed intermediate container 1609050f9673
+ ---> a0dfd02a0bfc
+Step 6/6 : ENTRYPOINT ["bash", "/work/run_experiment.sh"]
+ ---> Running in 8a592d04e2de
+ ---> Removed intermediate container 8a592d04e2de
+ ---> ba0624e2a025
+Successfully built ba0624e2a025
+Successfully tagged bolt-ext-tsp-refine:20261109

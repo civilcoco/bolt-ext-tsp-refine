@@ -1,0 +1,278 @@
+diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgorithm.cpp
+--- a/bolt/lib/Passes/ReorderAlgorithm.cpp
++++ b/bolt/lib/Passes/ReorderAlgorithm.cpp
+@@ -15,7 +15,12 @@
+ #include "bolt/Core/BinaryBasicBlock.h"
+ #include "bolt/Core/BinaryFunction.h"
+ #include "llvm/Support/CommandLine.h"
++#include "llvm/Support/Debug.h"
+ #include "llvm/Transforms/Utils/CodeLayout.h"
++#include <algorithm>
++#include <atomic>
++#include <cmath>
++#include <mutex>
+ #include <queue>
+ #include <random>
+ #include <stack>
+@@ -46,6 +51,51 @@
+                              cl::init(42), cl::Hidden,
+                              cl::cat(BoltOptCategory));
+ 
++// Options for the score-guarded local refinement of the ExtTSP layout.
++// Everything is disabled by default: upstream BOLT emits the exact same
++// output unless -ext-tsp-refine is requested explicitly.
++static cl::opt<bool> ExtTSPRefine(
++    "ext-tsp-refine",
++    cl::desc("refine the ext-tsp basic block layout with a score-guarded "
++             "local search; a candidate layout is accepted only when its "
++             "ExtTSP score strictly improves over the original layout"),
++    cl::init(false), cl::cat(BoltOptCategory));
++
++static cl::opt<unsigned> ExtTSPRefineMinBlocks(
++    "ext-tsp-refine-min-blocks",
++    cl::desc("minimum number of basic blocks in a function eligible for the "
++             "ext-tsp layout refinement"),
++    cl::init(8), cl::Hidden, cl::cat(BoltOptCategory));
++
++static cl::opt<unsigned> ExtTSPRefineMaxBlocks(
++    "ext-tsp-refine-max-blocks",
++    cl::desc("maximum number of basic blocks in a function eligible for the "
++             "ext-tsp layout refinement"),
++    cl::init(128), cl::Hidden, cl::cat(BoltOptCategory));
++
++static cl::opt<unsigned> ExtTSPRefineHotBlocks(
++    "ext-tsp-refine-hot-blocks",
++    cl::desc("number of hottest basic blocks used as move candidates by the "
++             "ext-tsp layout refinement"),
++    cl::init(16), cl::Hidden, cl::cat(BoltOptCategory));
++
++static cl::opt<unsigned> ExtTSPRefineMaxMoves(
++    "ext-tsp-refine-max-moves",
++    cl::desc("maximum number of accepted insertion moves per function"),
++    cl::init(16), cl::Hidden, cl::cat(BoltOptCategory));
++
++static cl::opt<unsigned> ExtTSPRefineMaxChain(
++    "ext-tsp-refine-max-chain",
++    cl::desc("maximum length of a contiguous block chain moved by refinement "
++             "(1 selects single-block insertion)"),
++    cl::init(3), cl::Hidden, cl::cat(BoltOptCategory));
++
++static cl::opt<double> ExtTSPRefineMinGain(
++    "ext-tsp-refine-min-gain",
++    cl::desc("minimum relative ExtTSP score improvement required to accept "
++             "a refined layout (default: 0.001, i.e. 0.1%)"),
++    cl::init(0.001), cl::Hidden, cl::cat(BoltOptCategory));
++
+ } // namespace opts
+ 
+ namespace {
+@@ -63,6 +113,113 @@
+     return Seed;
+   }
+ };
++
++/// Statistics collected by -ext-tsp-refine. ReorderBasicBlocks runs on
++/// functions in parallel, hence the atomics; the mutex only guards the
++/// accumulated relative score gain.
++struct ExtTSPRefineStatsTy {
++  std::atomic<uint64_t> Considered{0};
++  std::atomic<uint64_t> Refined{0};
++  std::atomic<uint64_t> Unchanged{0};
++  std::atomic<uint64_t> Moves{0};
++  std::mutex GainMutex;
++  double TotalRelativeGain{0.0};
++};
++ExtTSPRefineStatsTy ExtTSPRefineStats;
++
++/// Deterministic hill climbing over contiguous-chain insertion moves, applied to
++/// the layout produced by computeExtTspLayout().
++///
++/// The objective is *exactly* the one used by the layout algorithm itself
++/// (codelayout::calcExtTspScore), so every accepted move is an improvement of
++/// the upstream objective. The entry block is pinned at position 0, as
++/// computeExtTspLayout() guarantees Layout.front() == 0 and BOLT requires the
++/// entry block to stay first. A move is accepted only when the score improves
++/// by at least -ext-tsp-refine-min-gain; otherwise the original layout is
++/// returned bit-for-bit, which makes the optimization a no-op on workloads
++/// that do not satisfy its preconditions.
++static void refineExtTSPLayout(std::vector<uint64_t> &Layout,
++                               ArrayRef<uint64_t> NodeSizes,
++                               ArrayRef<uint64_t> NodeCounts,
++                               ArrayRef<codelayout::EdgeCount> EdgeCounts,
++                               uint64_t &AppliedMoves, double &InitialScore) {
++  const size_t N = Layout.size();
++  AppliedMoves = 0;
++  InitialScore = 0.0;
++  // computeExtTspLayout() requires at least three nodes. Guard anyway so the
++  // candidate reservation below can never underflow and the helper stays total.
++  if (N < 3 || !(opts::ExtTSPRefineMinGain >= 0.0))
++    return;
++  InitialScore =
++      codelayout::calcExtTspScore(Layout, NodeSizes, EdgeCounts);
++  double CurScore = InitialScore;
++
++  // Only the hottest blocks are considered as move candidates. This bounds
++  // the compile-time overhead while still covering the blocks that dominate
++  // the ExtTSP objective.
++  std::vector<uint64_t> Candidates;
++  Candidates.reserve(N - 1);
++  for (uint64_t Node = 1; Node < N; ++Node)
++    Candidates.push_back(Node);
++  std::sort(Candidates.begin(), Candidates.end(),
++            [&](uint64_t A, uint64_t B) {
++              if (NodeCounts[A] != NodeCounts[B])
++                return NodeCounts[A] > NodeCounts[B];
++              // Tie-break by node id so the result is deterministic across
++              // STL implementations and matches the offline model exactly.
++              return A < B;
++            });
++  if (Candidates.size() > opts::ExtTSPRefineHotBlocks)
++    Candidates.resize(opts::ExtTSPRefineHotBlocks);
++
++  std::vector<uint64_t> NextLayout;
++  for (unsigned Move = 0; Move < opts::ExtTSPRefineMaxMoves; ++Move) {
++    double BestScore = CurScore * (1.0 + opts::ExtTSPRefineMinGain);
++    bool Found = false;
++
++    for (uint64_t Node : Candidates) {
++      size_t Pos = 0;
++      while (Pos < N && Layout[Pos] != Node)
++        ++Pos;
++      // Position 0 holds the entry block and must never be touched.
++      if (Pos == 0 || Pos >= N)
++        continue;
++
++      // Moving a whole chain preserves its internal fall-through edges.
++      // Insert is a position in the layout after removing that chain.
++      const size_t MaxLength =
++          std::min<size_t>(opts::ExtTSPRefineMaxChain, N - Pos);
++      for (size_t Length = 1; Length <= MaxLength; ++Length) {
++        for (size_t Insert = 1; Insert <= N - Length; ++Insert) {
++          if (Insert == Pos)
++            continue;
++          std::vector<uint64_t> Trial;
++          Trial.reserve(N);
++          for (size_t I = 0; I < N; ++I)
++            if (I < Pos || I >= Pos + Length)
++              Trial.push_back(Layout[I]);
++          Trial.insert(Trial.begin() + Insert, Layout.begin() + Pos,
++                       Layout.begin() + Pos + Length);
++
++          const double Score =
++              codelayout::calcExtTspScore(Trial, NodeSizes, EdgeCounts);
++          if (Score > BestScore) {
++            BestScore = Score;
++            NextLayout = std::move(Trial);
++            Found = true;
++          }
++        }
++      }
++    }
++
++    if (!Found)
++      break;
++    Layout.swap(NextLayout);
++    NextLayout.clear();
++    CurScore = BestScore;
++    ++AppliedMoves;
++  }
++}
+ 
+ } // namespace
+ 
+@@ -550,10 +707,68 @@
+   // Run the layout algorithm
+   auto Result =
+       codelayout::computeExtTspLayout(BlockSizes, BlockCounts, JumpCounts);
++
++  // Optionally refine the produced layout. The refinement is strictly
++  // score-guarded: it is skipped for functions without a valid profile, for
++  // very small or very large functions, and whenever no move improves the
++  // upstream ExtTSP score. Hence enabling the option cannot regress the
++  // layout of a workload that does not benefit from it.
++  if (opts::ExtTSPRefine &&
++      Result.size() >= opts::ExtTSPRefineMinBlocks &&
++      Result.size() <= opts::ExtTSPRefineMaxBlocks) {
++    ExtTSPRefineStats.Considered.fetch_add(1, std::memory_order_relaxed);
++    uint64_t AppliedMoves = 0;
++    double InitialScore = 0.0;
++    refineExtTSPLayout(Result, BlockSizes, BlockCounts, JumpCounts,
++                       AppliedMoves, InitialScore);
++    if (AppliedMoves > 0) {
++      const double FinalScore = codelayout::calcExtTspScore(
++          Result, BlockSizes, JumpCounts);
++      const double Gain =
++          (FinalScore - InitialScore) /
++          std::max(1.0, std::fabs(InitialScore));
++      ExtTSPRefineStats.Refined.fetch_add(1, std::memory_order_relaxed);
++      ExtTSPRefineStats.Moves.fetch_add(AppliedMoves,
++                                        std::memory_order_relaxed);
++      {
++        std::lock_guard<std::mutex> Lock(ExtTSPRefineStats.GainMutex);
++        ExtTSPRefineStats.TotalRelativeGain += Gain;
++      }
++      LLVM_DEBUG(dbgs() << "BOLT-DEBUG: ext-tsp-refine improved "
++                        << BF.getPrintName() << " by " << AppliedMoves
++                        << " moves, relative score gain " << Gain << "\n");
++    } else {
++      ExtTSPRefineStats.Unchanged.fetch_add(1, std::memory_order_relaxed);
++    }
++  }
++
+   Order.reserve(BF.getLayout().block_size());
+   for (uint64_t R : Result)
+     Order.push_back(OrigOrder[R]);
+ }
++
++namespace llvm {
++namespace bolt {
++
++void printExtTSPRefineStats(raw_ostream &OS) {
++  if (!::opts::ExtTSPRefine ||
++      ::ExtTSPRefineStats.Considered.load(std::memory_order_relaxed) == 0)
++    return;
++  std::lock_guard<std::mutex> Lock(::ExtTSPRefineStats.GainMutex);
++  OS << "BOLT-INFO: ext-tsp-refine: "
++     << ::ExtTSPRefineStats.Considered.load(std::memory_order_relaxed)
++     << " functions considered, "
++     << ::ExtTSPRefineStats.Refined.load(std::memory_order_relaxed)
++     << " improved, "
++     << ::ExtTSPRefineStats.Unchanged.load(std::memory_order_relaxed)
++     << " unchanged, "
++     << ::ExtTSPRefineStats.Moves.load(std::memory_order_relaxed)
++     << " insertion moves, accumulated relative score gain "
++     << ::ExtTSPRefineStats.TotalRelativeGain << "\n";
++}
++
++} // namespace bolt
++} // namespace llvm
+ 
+ void OptimizeReorderAlgorithm::reorderBasicBlocks(
+     BinaryFunction &BF, BasicBlockOrder &Order) const {
+diff --git a/bolt/include/bolt/Passes/ReorderAlgorithm.h b/bolt/include/bolt/Passes/ReorderAlgorithm.h
+--- a/bolt/include/bolt/Passes/ReorderAlgorithm.h
++++ b/bolt/include/bolt/Passes/ReorderAlgorithm.h
+@@ -251,6 +251,11 @@
+                           BasicBlockOrder &Order) const override;
+ };
+ 
++/// Print the statistics collected by the -ext-tsp-refine layout
++/// refinement. A no-op when the option is disabled or no function was
++/// eligible for the refinement.
++void printExtTSPRefineStats(raw_ostream &OS);
++
+ } // namespace bolt
+ } // namespace llvm
+ 
+diff --git a/bolt/lib/Passes/BinaryPasses.cpp b/bolt/lib/Passes/BinaryPasses.cpp
+--- a/bolt/lib/Passes/BinaryPasses.cpp
++++ b/bolt/lib/Passes/BinaryPasses.cpp
+@@ -489,6 +489,8 @@
+          << FunctionEditDistance.lookup(&Function) << "\n\n";
+     }
+   }
++
++  printExtTSPRefineStats(BC.outs());
+   return Error::success();
+ }
+ 

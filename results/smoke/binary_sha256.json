@@ -1,0 +1,8 @@
+{
+  "bin/bench_footprint": "a6aee8a3a5d9a3d430c63390544f37a439db84e11112ddf6a1585ef4bb503e40",
+  "results/footprint.ext_tsp": "16245ebe0bbad23e40516a22917f303d7448153808e2c4c6236c264c1ea46ed9",
+  "results/footprint.single": "16245ebe0bbad23e40516a22917f303d7448153808e2c4c6236c264c1ea46ed9",
+  "results/footprint.refined": "16245ebe0bbad23e40516a22917f303d7448153808e2c4c6236c264c1ea46ed9",
+  "results/footprint.noprofile_off": "2349cb0e7e8322fbe702f85eef24c807fdb99dac00036c4c55ddec76a89226e8",
+  "results/footprint.noprofile_on": "2349cb0e7e8322fbe702f85eef24c807fdb99dac00036c4c55ddec76a89226e8"
+}

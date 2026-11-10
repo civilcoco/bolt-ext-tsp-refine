@@ -1,0 +1,8 @@
+{
+  "patch_apply_check": true,
+  "applied_files_match": 3,
+  "local_comparison": "normalized LF; Linux source SHA256 also checked exactly",
+  "python_files_parsed": 17,
+  "edge_assertions": 64,
+  "llvm_commit": "93941bb7d0382605754ab1d0912231d72f67ffe6"
+}

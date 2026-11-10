@@ -1,0 +1,8 @@
+# Package the CPU-only build already validated on Ubuntu 22.04.
+# Context: server-created image_context/, containing install/, bin/ and scripts.
+FROM bolt-course-runtime-base:20261109
+ENV CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+COPY install/ /usr/local/
+COPY work/ /work/
+WORKDIR /work
+ENTRYPOINT ["bash", "/work/run_experiment.sh"]

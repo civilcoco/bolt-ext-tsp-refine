@@ -1,0 +1,8 @@
+[
+  {
+    "workload": "footprint",
+    "median_paired_change_pct": -4.539385847797073,
+    "ci95_low": -4.539385847797073,
+    "ci95_high": -4.539385847797073
+  }
+]

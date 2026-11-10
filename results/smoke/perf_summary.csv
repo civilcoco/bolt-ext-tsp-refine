@@ -1,0 +1,9 @@
+workload,variant,event,samples,median,mean,stdev,delta_vs_baseline_pct
+footprint,baseline,cpu_ns,1,922000.0,922000.0,0.0,0.0
+footprint,ext_tsp,cpu_ns,1,749000.0,749000.0,0.0,-18.764
+footprint,single,cpu_ns,1,709000.0,709000.0,0.0,-23.102
+footprint,refined,cpu_ns,1,715000.0,715000.0,0.0,-22.451
+footprint,baseline,wall_ns,1,1116376.0,1116376.0,0.0,0.0
+footprint,ext_tsp,wall_ns,1,879299.0,879299.0,0.0,-21.236
+footprint,single,wall_ns,1,833556.0,833556.0,0.0,-25.334
+footprint,refined,wall_ns,1,845917.0,845917.0,0.0,-24.227

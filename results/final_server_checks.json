@@ -1,0 +1,26 @@
+{
+  "source_sha256_matches": true,
+  "patch_reverse_check": true,
+  "diff_whitespace_check": true,
+  "shell_files_checked": 7,
+  "determinism": [
+    {
+      "workload": "branchy",
+      "sha256": "b038bb414f576bcb1c9d0ea485de3a7766feecc61ee78d19a59c73b2a501308d",
+      "matches_formal_run": true,
+      "diagnostic_lines": [
+        "BOLT-DEBUG: ext-tsp-refine improved flow_0 by 1 moves, relative score gain 2.291606e-03",
+        "BOLT-INFO: ext-tsp-refine: 8 functions considered, 1 improved, 7 unchanged, 1 insertion moves, accumulated relative score gain 2.291606e-03"
+      ]
+    },
+    {
+      "workload": "footprint",
+      "sha256": "6ddf4c991d77f41ab1a1f1f3aea9b216d85dcb005ce72908ad2f9f0ecc77735e",
+      "matches_formal_run": true,
+      "diagnostic_lines": [
+        "BOLT-DEBUG: ext-tsp-refine improved flow_0 by 1 moves, relative score gain 1.801756e-03",
+        "BOLT-INFO: ext-tsp-refine: 8 functions considered, 1 improved, 7 unchanged, 1 insertion moves, accumulated relative score gain 1.801756e-03"
+      ]
+    }
+  ]
+}

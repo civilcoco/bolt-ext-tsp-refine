@@ -1,0 +1,75 @@
+== 1. permutation validity / entry pinning / no-regression ==
+  [PASS] n=8 permutation intact
+  [PASS] n=8 entry pinned
+  [PASS] n=8 no regression
+  [PASS] n=8 eligible
+  [PASS] n=9 permutation intact
+  [PASS] n=9 entry pinned
+  [PASS] n=9 no regression
+  [PASS] n=9 eligible
+  [PASS] n=16 permutation intact
+  [PASS] n=16 entry pinned
+  [PASS] n=16 no regression
+  [PASS] n=16 eligible
+  [PASS] n=33 permutation intact
+  [PASS] n=33 entry pinned
+  [PASS] n=33 no regression
+  [PASS] n=33 eligible
+  [PASS] n=64 permutation intact
+  [PASS] n=64 entry pinned
+  [PASS] n=64 no regression
+  [PASS] n=64 eligible
+  [PASS] n=128 permutation intact
+  [PASS] n=128 entry pinned
+  [PASS] n=128 no regression
+  [PASS] n=128 eligible
+== 2. eligibility thresholds ==
+  [PASS] n=3 eligible=False
+  [PASS] n=7 eligible=False
+  [PASS] n=8 eligible=True
+  [PASS] n=128 eligible=True
+  [PASS] n=129 eligible=False
+== 3. option extremes ==
+  [PASS] {'hot_blocks': 0} -> zero_moves=True
+  [PASS] {'hot_blocks': 0} no regression
+  [PASS] {'max_moves': 0} -> zero_moves=True
+  [PASS] {'max_moves': 0} no regression
+  [PASS] {'max_chain': 0} -> zero_moves=True
+  [PASS] {'max_chain': 0} no regression
+  [PASS] {'min_gain': 1000000000.0} -> zero_moves=True
+  [PASS] {'min_gain': 1000000000.0} no regression
+  [PASS] {'min_gain': -0.1} -> zero_moves=True
+  [PASS] {'min_gain': -0.1} no regression
+  [PASS] {'min_gain': nan} -> zero_moves=True
+  [PASS] {'min_gain': nan} no regression
+  [PASS] {'min_gain': inf} -> zero_moves=True
+  [PASS] {'min_gain': inf} no regression
+  [PASS] {'min_gain': 0.0} -> zero_moves=False
+  [PASS] {'min_gain': 0.0} no regression
+  [PASS] {'hot_blocks': 1} -> zero_moves=False
+  [PASS] {'hot_blocks': 1} no regression
+  [PASS] max_blocks=8 excludes n=32
+  [PASS] {'max_blocks': 8} no regression
+== 4. degenerate profiles / CFG shapes ==
+  [PASS] zero profile untouched
+  [PASS] uniform counts valid permutation
+  [PASS] uniform counts no regression
+  [PASS] self-loop only: valid + no regression
+  [PASS] n=1 no crash, ineligible
+  [PASS] no edges: score 0, no move accepted
+== 5. determinism ==
+  [PASS] same input -> same output
+  [PASS] input list not mutated
+== 6. entry block is the hottest node ==
+  [PASS] hottest entry still pinned at 0
+  [PASS] valid permutation
+== 7. worst-case runtime budget (n=128, 16 candidates, 16 moves) ==
+  [PASS] n=128 completes
+     n=128 refined in 5230.8 ms, moves=16, gain=1024.114%
+== 8. chain move escapes a single-insertion local optimum ==
+  [PASS] single insertion is at a local optimum
+  [PASS] chain insertion improves that optimum
+  [PASS] chain preserves entry and permutation
+  [PASS] oversized chain bound is clamped
+
+ALL EDGE-CASE TESTS PASSED

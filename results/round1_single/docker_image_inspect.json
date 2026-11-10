@@ -1,0 +1,67 @@
+[
+    {
+        "Id": "sha256:1820463fea907b5cc44de53136d6cc483e310afdb05173b08a057b9cf0ff10be",
+        "RepoTags": [
+            "bolt-ext-tsp-refine:20261109"
+        ],
+        "RepoDigests": [],
+        "Parent": "sha256:519fd085999e3da601b7071dddb1335a216b3bdd4b88141d7113e791656da71d",
+        "Comment": "",
+        "Created": "2026-11-09T14:20:48.510916375Z",
+        "DockerVersion": "27.3.1",
+        "Author": "",
+        "Config": {
+            "Hostname": "",
+            "Domainname": "",
+            "User": "",
+            "AttachStdin": false,
+            "AttachStdout": false,
+            "AttachStderr": false,
+            "Tty": false,
+            "OpenStdin": false,
+            "StdinOnce": false,
+            "Env": [
+                "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "CUDA_VISIBLE_DEVICES=",
+                "OMP_NUM_THREADS=1",
+                "OPENBLAS_NUM_THREADS=1"
+            ],
+            "Cmd": null,
+            "Image": "sha256:519fd085999e3da601b7071dddb1335a216b3bdd4b88141d7113e791656da71d",
+            "Volumes": null,
+            "WorkingDir": "/work",
+            "Entrypoint": [
+                "bash",
+                "/work/run_experiment.sh"
+            ],
+            "OnBuild": null,
+            "Labels": {
+                "org.opencontainers.image.version": "22.04"
+            }
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 207367811,
+        "GraphDriver": {
+            "Data": {
+                "LowerDir": "/data/docker/overlay2/f3a23834ec2115c2b6984b03653b2355a5b4f7167c1cfdc3867d7793282ba124/diff:/data/docker/overlay2/0efc43779434a561751baf3f291b83490ed8cb66254558313f7e708a400c3d2a/diff:/data/docker/overlay2/0b88443afbc9bef2fbfdf92f0681a9b0f1bd6f732d406f0864e4ae0c488d20e5/diff",
+                "MergedDir": "/data/docker/overlay2/a2000922645f1a9f1c3284dd113daed57d1d0ed37c2b6f57c6a08ef302525283/merged",
+                "UpperDir": "/data/docker/overlay2/a2000922645f1a9f1c3284dd113daed57d1d0ed37c2b6f57c6a08ef302525283/diff",
+                "WorkDir": "/data/docker/overlay2/a2000922645f1a9f1c3284dd113daed57d1d0ed37c2b6f57c6a08ef302525283/work"
+            },
+            "Name": "overlay2"
+        },
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:297a592b66593a3dddc39e7970a718cc1cbb04c8a9b904009b33eb623dafc588",
+                "sha256:5dd7b339ab24c1db261774a2048d7594683371ff855cc5f4dd666219d840734e",
+                "sha256:c4c024811c6163859c841c1ae492556f6e7109d68ddd709a6d4c5964714aac07",
+                "sha256:8d78a858b1ccf84e36e0ef54387e79b5c0616bc9d51a84281e1bb52117064f32"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-11-09T22:20:48.545762928+08:00"
+        }
+    }
+]

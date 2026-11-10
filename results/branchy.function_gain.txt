@@ -1,0 +1,2 @@
+BOLT-DEBUG: ext-tsp-refine improved flow_0 by 1 moves, relative score gain 2.291606e-03
+BOLT-INFO: ext-tsp-refine: 8 functions considered, 1 improved, 7 unchanged, 1 insertion moves, accumulated relative score gain 2.291606e-03

@@ -1,0 +1,3 @@
+footprint noprofile_gate=PASS off=2349cb0e7e8322fbe702f85eef24c807fdb99dac00036c4c55ddec76a89226e8 on=2349cb0e7e8322fbe702f85eef24c807fdb99dac00036c4c55ddec76a89226e8
+footprint ext_tsp_vs_refined=SAME
+footprint ext_tsp_vs_single=SAME

@@ -1,0 +1,5 @@
+workload,variant,repeat,wall_ns,cpu_ns
+footprint,baseline,1,1116376,922000.0
+footprint,ext_tsp,1,879299,749000.0
+footprint,single,1,833556,709000.0
+footprint,refined,1,845917,714999.9999999999

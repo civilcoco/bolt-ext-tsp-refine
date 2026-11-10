@@ -1,0 +1,10 @@
+ext_tsp_score self-test: OK
+wrote D:\ecnu\课程\系统优化\llvm_dataflow_sccp_presentation\作业交付\experiment\results\offline_validation.csv
+wrote D:\ecnu\课程\系统优化\llvm_dataflow_sccp_presentation\作业交付\experiment\results\offline_validation_summary.md
+rows: 30 | no-regression: 30 / 30
+  skewed_chain         avg gain  327.147%  max  876.434%  improved 3/5
+  large_switch         avg gain   67.338%  max  305.930%  improved 5/5
+  flat_branches        avg gain  189.147%  max  333.746%  improved 4/5
+  small_function       avg gain    0.000%  max    0.000%  improved 0/5
+  no_profile           avg gain    0.000%  max    0.000%  improved 0/5
+  oversized_function   avg gain    0.000%  max    0.000%  improved 0/5

@@ -1,0 +1,15 @@
+# Generated local files. Keep submitted logs and compressed evidence tracked.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+.DS_Store
+Thumbs.db
+*.tmp
+*.assembling
+/tmp/
+/build/
+/workloads/bin/
+/results/reproduction/

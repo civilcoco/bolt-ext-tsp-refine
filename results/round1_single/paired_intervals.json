@@ -1,0 +1,26 @@
+[
+  {
+    "workload": "skewed",
+    "median_paired_change_pct": -0.21039006724362652,
+    "ci95_low": -2.8244212886145537,
+    "ci95_high": 0.44717556842075457
+  },
+  {
+    "workload": "flat",
+    "median_paired_change_pct": 1.0773305015306045,
+    "ci95_low": -0.8901326553809596,
+    "ci95_high": 4.247029679067937
+  },
+  {
+    "workload": "small",
+    "median_paired_change_pct": 0.1919796914045424,
+    "ci95_low": -5.387654930773145,
+    "ci95_high": 4.871361441592992
+  },
+  {
+    "workload": "branchy",
+    "median_paired_change_pct": 0.5931612002791242,
+    "ci95_low": -0.19891763546922014,
+    "ci95_high": 2.3186487898311237
+  }
+]

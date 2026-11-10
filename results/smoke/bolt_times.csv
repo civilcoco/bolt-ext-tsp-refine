@@ -1,0 +1,6 @@
+workload,variant,wall_seconds
+footprint,ext_tsp,0.045254889875650406
+footprint,single,0.05449005588889122
+footprint,refined,0.06585359945893288
+footprint,noprofile_off,0.03033367171883583
+footprint,noprofile_on,0.03037453256547451
