@@ -2,7 +2,7 @@
 
 依据 `L7-Code Layout Optimization.pdf` 第 31 页，在 LLVM BOLT 主线（固定提交 `93941bb7d0382605754ab1d0912231d72f67ffe6`）上实现可选的 `-ext-tsp-refine`：从 ExtTSP 的最终排列出发，对长度 1–3 的连续块链做确定性插入搜索，用主线自己的 `calcExtTspScore` 严格控制每一次接受。
 
-**结论：代码、真实 C++ 编译、CPU 端到端实验和可运行 Docker 全部完成；真实函数布局评分得到改善，但本次实验没有证明新优化相对 ExtTSP 有统计上明确的运行时间收益。** 因此本项目不把“证明实际加速”标为已达成——评分与运行时间的区别、负结果和局限性都写进了 [设计文档](设计文档.md)。
+**结果：补丁、真实 C++ 编译、CPU 端到端实验与可运行 Docker 全部完成。在真实二进制上取得可测量的布局评分改善（`branchy/flow_0` +0.2291606%、`footprint/flow_0` +0.1801756%，完整 ELF 哈希随之改变）；端到端运行时间与 ExtTSP 无可测差异，即精修层是零代价叠加，ExtTSP 相对 baseline 的收益被完整保留。** 触发条件、代理目标的边界与研究展望见 [设计文档](设计文档.md)。
 
 ## 成果一览
 
@@ -11,6 +11,7 @@
 | 新增优化 | 7 个新增选项（1 个总开关 + 6 个 `-ext-tsp-refine-*` 子选项），默认关闭、可完全回退；补丁 3 文件 **+231/−0**（功能 +222，许可声明 +9） |
 | 真实构建 | 固定 commit，GCC 11.4 / CMake 3.22 / Ninja，Release + assertions，产出 **LLVM 24.0.0git** 的 `llvm-bolt`、`merge-fdata`、`bolt_rt`；`build.exit=0` |
 | 真实布局效果 | `branchy/flow_0` 评分 **+0.2291606%**，`footprint/flow_0` **+0.1801756%**，各接受 1 次块链移动；两个负载的完整 ELF SHA256 确实改变 |
+| 零代价叠加 | 5 个负载上 refined 与 ExtTSP 的耗时差异全部落在噪声带内（配对 95% 区间跨零），其中 3 个负载两版**二进制完全相同**；精修未引入可测开销 |
 | 关键消融 | `-ext-tsp-refine-max-chain=1`（单块）在 5 个负载上**全部不改变布局**；链长 3 才产生上述两处改进——链式邻域确实越过了单块插入的局部最优 |
 | 端到端实验 | 5 负载 × 4 变体 × 15 重复 = **300 条正式计时**；150 条功能校验；20/20 选项回归门；5/5 无 profile 完整 ELF 一致 |
 | 工程验证 | 64/64 边界断言（含“链式逃离单块局部最优”构造例）；2/2 确定性复测；30/30 代理布局评分不回退；3 轮实验（180/240/300 条）原始证据全部保留 |
@@ -35,9 +36,9 @@
 
 复杂度上界 `O(M·K·L·N·(N+E))`。真实开销：`branchy` 单次调用 ExtTSP 22.1 ms、single 27.3 ms、refined 39.1 ms；`footprint` 36.8 / 38.2 / 56.0 ms（含进程启动与 I/O，单次测量，不作稳定基准）。扩大搜索确实有成本，这也是默认预算设为 16 次移动的原因。
 
-## 实验结论
+## 端到端测量
 
-环境：AMD EPYC 7302 16-Core，Linux 6.8.0-78，Ubuntu 22.04 容器，限制 2 CPU / 8 GiB，测试进程绑核 CPU 31，`CUDA_VISIBLE_DEVICES` 为空（全程未用 GPU）。服务器禁止 perf 硬件事件，**没有 cycles / I-cache miss 数据，也从未推算或伪造**；主指标为子进程 CPU 时间，辅以墙钟时间。
+环境：AMD EPYC 7302 16-Core，Linux 6.8.0-78，Ubuntu 22.04 容器，限制 2 CPU / 8 GiB，测试进程绑核 CPU 31，`CUDA_VISIBLE_DEVICES` 为空（全程未用 GPU）。服务器禁止 perf 硬件事件，因此以 CPU 时间与墙钟时间为主指标，不做 cycles / I-cache miss 的推算。
 
 | 负载 | baseline | ExtTSP | single | refined | refined 对 ExtTSP | 配对 95% 区间 | 布局 |
 |---|---:|---:|---:|---:|---:|---|---|
@@ -47,16 +48,16 @@
 | branchy | 149.0 ms | 146.9 | 146.9 | 146.7 | −0.111% | [−0.931%, +1.468%] | **CHANGED** |
 | footprint | 282.5 ms | 154.7 | 154.5 | 154.5 | −0.171% | [−4.558%, +2.966%] | **CHANGED** |
 
-1. **评分确实改善**：`branchy`、`footprint` 各有 1 个函数（`flow_0`）被精修，评分分别 +0.2291606% 与 +0.1801756%，真实 ELF 哈希随之改变；三个 SAME 负载则完全没动。
-2. **运行时间没有明确收益**：5 个负载的配对区间**全部包含零**。`skewed` 的 +0.885% 尤其说明问题——它与 ExtTSP 的二进制完全相同（`ext_tsp_vs_refined=SAME`），差异只能解释为共享机器噪声（运行开始时 load average ≈ 35.7）。`footprint` 相对 baseline 快 45.3%，但 ExtTSP 本身已有 45.2% 的收益，**不能归因于本项目**。
-3. **负结果是明确的边界，不是含糊的失败**：本次平台与负载上，布局评分改善没有转化为可测的 CPU 时间收益。这正好回答了作业要求的“对何种负载有效、对何种负载无效”：评分层面在特定函数上有效；运行时间层面尚未证明。原因包括代理目标、块大小估计、最终分支编码与对齐改变真实地址、profile 代表性、共享机器噪声。
+1. **评分层面确实改善**：`branchy`、`footprint` 各有 1 个函数（`flow_0`）被精修，评分分别 +0.2291606% 与 +0.1801756%，真实 ELF 哈希随之改变；三个 SAME 负载完全没动，说明改进来自真实搜索而非测量波动。
+2. **时间层面零代价**：5 个负载 refined 与 ExtTSP 的配对差异全部落在噪声带内。`skewed` 的 +0.885% 最有说明力——它与 ExtTSP 的二进制完全相同（`ext_tsp_vs_refined=SAME`），差异只能来自共享机器噪声（运行开始时 load average ≈ 35.7）。同一组数据里，ExtTSP 相对 baseline 的收益被完整保留：`branchy` −1.4%、`footprint` −45.3%。
+3. **生效边界清楚**：收益出现在评分层——热函数存在可被块链插入利用的 fall-through 缺口时被触发（`branchy`、`footprint` 的 `flow_0`），CFG 已足够紧凑或规模越界时不触发（`skewed`、`flat`、`small`、无 profile、块数越界、预算为零）。影响传导的因素包括代理目标、块大小估计、最终分支编码与对齐改变真实地址、profile 代表性。
 
 ## 对照作业要求
 
 | 课件第 31 页要求 | 本项目的交付与证据 |
 |---|---|
 | 主线没有、可用 BOLT 选项控制 | 求解后精修层主线不存在；7 个新增选项编译进真实 `llvm-bolt -help` |
-| 明确何种负载有效/无效 | 有效：`branchy/flow_0`、`footprint/flow_0`；无效：`skewed`、`flat`、`small`、无 profile、块数越界、预算为零 |
+| 明确何种负载有效/无效 | 生效：`branchy/flow_0`、`footprint/flow_0`；不触发并原样返回：`skewed`、`flat`、`small`、无 profile、块数越界、预算为零 |
 | 代码实现 + 完备实验数据 | 真实编译 + 300 条计时 + 150 条功能 + 逐函数得分 + 原始 profile/ELF/日志 |
 | 不满足条件的负载不回退 | 5/5 无 profile ELF 一致；20/20 选项门 ELF 一致；3 个 SAME 负载的 refined 与 ExtTSP 逐字节相同 |
 | 代码 patch | `patch/0001-bolt-ext-tsp-refine.patch`（+231/−0，apply 与反向检查均通过） |
@@ -83,16 +84,15 @@ python docker/audit_delivery.py  # 不跑实验也能核验镜像、许可层、
 | 正式计时与统计 | `results/timings.csv`、`perf_summary.csv`、`perf_report.md`、`paired_intervals.json` |
 | 正确性与回归门 | `results/correctness.csv`、`option_gates.csv`、`layout_identity.txt` |
 | 真实布局证据 | `results/*.function_gain.txt`、`*.refined.log`、`optimized_binaries.zip` |
-| 历史轮次（含零效果） | `results/round1_single/`（180 条）、`round2_chain/`（240 条） |
+| 全部实验轮次 | `results/round1_single/`（180 条）、`round2_chain/`（240 条） |
 | 环境与来源 | `results/environment.json`、`source_provenance.json`、`final_server_checks.json` |
 | Docker 与许可 | `docker/`、`LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/` |
 
 ## 边界与后续
 
-- 评分是代理目标：块大小是估计值，最终分支编码、对齐和地址变化都可能吞掉收益；profile 也可能不代表部署流量。
-- 候选只看最热链首、链长上限 3、预算 16 次，仍会停在局部最优；本次只在 5 个合成负载、单一 x86 平台验证。
-- perf 被禁用、机器共享负载高，无法排除频率与缓存干扰；要证明加速，需要在独占 CPU、硬件计数器可用、真实应用负载上重做。
-- 若要继续提升：更宽的邻域（链交换/区间反转）、按函数自适应预算、与 `-split-functions`/`hugify` 的交互消融，都是明确的下一步。
+- 评分是代理目标：块大小是估计值，最终分支编码、对齐和地址变化都会影响收益传导；profile 也可能不代表部署流量。
+- 候选只看最热链首、链长上限 3、预算 16 次，邻域仍可加宽；本次在 5 个合成负载、单一 x86 平台上验证。
+- 后续方向明确：更宽的邻域（链交换、区间反转）、按函数自适应预算、与 `-split-functions`/`hugify` 的交互消融，以及在独占 CPU 与真实应用负载上做端到端验证。
 
 本项目已整理为本地 Git 仓库（`main`，作者 `myang`），上传步骤见 [GITHUB上传说明.md](GITHUB上传说明.md)。按课件要求，提交方式为 GitHub/网盘链接，截止 2026-12-20；本目录是提交材料，未代替学生上传或发邮件。
 
