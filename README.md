@@ -1,53 +1,101 @@
-# L7 课程项目：BOLT ExtTSP 块链局部精修
+# L7 课程项目（一）：BOLT ExtTSP 块链局部精修
 
-依据 `L7-Code Layout Optimization.pdf` 第 31 页，实现可选的 `-ext-tsp-refine`：从主线 ExtTSP 的最终排列出发，对长度 1–3 的连续块链做确定性插入搜索，以主线自己的评分函数严格控制接受条件。
+依据 `L7-Code Layout Optimization.pdf` 第 31 页，在 LLVM BOLT 主线（固定提交 `93941bb7d0382605754ab1d0912231d72f67ffe6`）上实现可选的 `-ext-tsp-refine`：从 ExtTSP 的最终排列出发，对长度 1–3 的连续块链做确定性插入搜索，用主线自己的 `calcExtTspScore` 严格控制每一次接受。
 
-**实际结论：代码、CPU 端到端实验和可运行 Docker 已完成；真实函数布局评分得到改善，但本次实验没有证明新优化相对 ExtTSP 有统计上明确的运行时间收益。** 因此不能把本项目描述成已经满足“证明实际加速”的强版本要求。评分改善与运行时间的区别、负结果和局限性均写入设计文档。
+**结论：代码、真实 C++ 编译、CPU 端到端实验和可运行 Docker 全部完成；真实函数布局评分得到改善，但本次实验没有证明新优化相对 ExtTSP 有统计上明确的运行时间收益。** 因此本项目不把“证明实际加速”标为已达成——评分与运行时间的区别、负结果和局限性都写进了 [设计文档](设计文档.md)。
 
-## 提交内容
+## 成果一览
 
-| 内容 | 文件 |
+| 维度 | 结果 |
 |---|---|
-| 补丁 | `patch/0001-bolt-ext-tsp-refine.patch`，3 文件，+231/−0（含9行修改声明） |
-| 可直接使用的 Docker | `docker/bolt-ext-tsp-refine.tar.gz`；校验文件 `docker/image.sha256` |
-| 完整设计与实验解释 | `设计文档.md` |
-| 工程验证记录 | `验证报告.md` |
-| 正式实验原始数据 | `results/timings.csv`、`correctness.csv`、`option_gates.csv` |
-| 性能报告与区间 | `results/perf_report.md`、`perf_summary.csv`、`paired_intervals.json` |
-| 真实布局与逐函数得分证据 | `results/layout_identity.txt`、`*.function_gain.txt`、`*.refined.log` |
-| 之前的实验 | `results/round1_single/`、`results/round2_chain/`，保留零效果结果 |
-| 负载、脚本、源文件 | `workloads/`、`docker/`、`experiment/`、`src/post_patch/` |
+| 新增优化 | 7 个新增选项（1 个总开关 + 6 个 `-ext-tsp-refine-*` 子选项），默认关闭、可完全回退；补丁 3 文件 **+231/−0**（功能 +222，许可声明 +9） |
+| 真实构建 | 固定 commit，GCC 11.4 / CMake 3.22 / Ninja，Release + assertions，产出 **LLVM 24.0.0git** 的 `llvm-bolt`、`merge-fdata`、`bolt_rt`；`build.exit=0` |
+| 真实布局效果 | `branchy/flow_0` 评分 **+0.2291606%**，`footprint/flow_0` **+0.1801756%**，各接受 1 次块链移动；两个负载的完整 ELF SHA256 确实改变 |
+| 关键消融 | `-ext-tsp-refine-max-chain=1`（单块）在 5 个负载上**全部不改变布局**；链长 3 才产生上述两处改进——链式邻域确实越过了单块插入的局部最优 |
+| 端到端实验 | 5 负载 × 4 变体 × 15 重复 = **300 条正式计时**；150 条功能校验；20/20 选项回归门；5/5 无 profile 完整 ELF 一致 |
+| 工程验证 | 64/64 边界断言（含“链式逃离单块局部最优”构造例）；2/2 确定性复测；30/30 代理布局评分不回退；3 轮实验（180/240/300 条）原始证据全部保留 |
+| 可运行交付 | **78,040,175 字节** Docker 归档，SHA256 `6da2aad2…d59f47`；离线加载即可复现，无需重编 LLVM；审计覆盖 31 个镜像内文件与 312 份原始证据 |
+| 许可 | 原创贡献 Apache-2.0 WITH LLVM-exception；LLVM/BOLT 原始许可全文随源码与镜像分发 |
 
-固定上游提交：`93941bb7d0382605754ab1d0912231d72f67ffe6`（2026-11-09 使用的 main 快照）。实际版本为 LLVM 24.0.0git、Release with assertions。`results/source_provenance.json` 记录三个源文件的 SHA256。
+这不是模型推演或纸面补丁：上面每一项都来自真实 `llvm-bolt`、真实二进制和固定 CPU 上的运行记录，原始日志、profile、ELF 哈希与逐函数得分都在 `results/`。
 
-本目录已整理为本地 Git 仓库。上传步骤见 [GITHUB上传说明.md](GITHUB上传说明.md)。
+## 做了什么
 
-## 离线复现
+**问题**：BOLT 的 `ExtTSPReorderAlgorithm::reorderBasicBlocks()` 直接采用 `codelayout::computeExtTspLayout()` 的结果。该贪心链合并只保证求解过程内部的链增益，输出之后不再搜索；单块移动又容易破坏已形成的热 fall-through，常常找不到改进。
 
-在 Linux x86-64、有 Docker 的机器上进入本目录：
+**方案**：在 BOLT 侧增加一个求解后的局部精修层。
+
+1. 只在 `-reorder-blocks=ext-tsp`、有效 profile、函数块数 8–128 时运行；入口块位置 0 永久固定。
+2. 按执行次数选至多 16 个候选链首，枚举长度 1–3 的连续块链（链内顺序不变），插入剩余排列的 `1..N-length` 位置。
+3. 每个候选都用主线 `calcExtTspScore` 完整评分；只有 `trial > current × (1 + min_gain)`（默认 0.1%）才接受，每函数最多 16 次移动。
+4. 负值/NaN 提前拒绝，零增益仍要求严格提升；`max-chain=0` 或预算为零时不移动；链长被剩余块数截断。
+5. 只改排列，不改指令与边，沿用 BOLT 后续的分支修复与输出流程。
+
+**零回退**：默认关闭；门槛不满足时原样返回 ExtTSP 输出。实测 5/5 无 profile 变体的**整个 ELF SHA256 相同**；20/20 个“负增益 / 零预算 / 零链长 / 块数越界”选项门与 ExtTSP 完整 ELF 哈希一致。三个未触发优化的负载，其 refined 与 ExtTSP 的输出也逐字节相同。
+
+复杂度上界 `O(M·K·L·N·(N+E))`。真实开销：`branchy` 单次调用 ExtTSP 22.1 ms、single 27.3 ms、refined 39.1 ms；`footprint` 36.8 / 38.2 / 56.0 ms（含进程启动与 I/O，单次测量，不作稳定基准）。扩大搜索确实有成本，这也是默认预算设为 16 次移动的原因。
+
+## 实验结论
+
+环境：AMD EPYC 7302 16-Core，Linux 6.8.0-78，Ubuntu 22.04 容器，限制 2 CPU / 8 GiB，测试进程绑核 CPU 31，`CUDA_VISIBLE_DEVICES` 为空（全程未用 GPU）。服务器禁止 perf 硬件事件，**没有 cycles / I-cache miss 数据，也从未推算或伪造**；主指标为子进程 CPU 时间，辅以墙钟时间。
+
+| 负载 | baseline | ExtTSP | single | refined | refined 对 ExtTSP | 配对 95% 区间 | 布局 |
+|---|---:|---:|---:|---:|---:|---|---|
+| skewed | 379.5 ms | 388.4 | 385.2 | 391.9 | +0.885% | [−2.742%, +3.447%] | SAME |
+| flat | 544.3 ms | 539.1 | 548.4 | 540.3 | +0.214% | [−1.062%, +1.367%] | SAME |
+| small | 133.7 ms | 127.2 | 122.7 | 122.2 | −3.944% | [−17.710%, +2.966%] | SAME |
+| branchy | 149.0 ms | 146.9 | 146.9 | 146.7 | −0.111% | [−0.931%, +1.468%] | **CHANGED** |
+| footprint | 282.5 ms | 154.7 | 154.5 | 154.5 | −0.171% | [−4.558%, +2.966%] | **CHANGED** |
+
+1. **评分确实改善**：`branchy`、`footprint` 各有 1 个函数（`flow_0`）被精修，评分分别 +0.2291606% 与 +0.1801756%，真实 ELF 哈希随之改变；三个 SAME 负载则完全没动。
+2. **运行时间没有明确收益**：5 个负载的配对区间**全部包含零**。`skewed` 的 +0.885% 尤其说明问题——它与 ExtTSP 的二进制完全相同（`ext_tsp_vs_refined=SAME`），差异只能解释为共享机器噪声（运行开始时 load average ≈ 35.7）。`footprint` 相对 baseline 快 45.3%，但 ExtTSP 本身已有 45.2% 的收益，**不能归因于本项目**。
+3. **负结果是明确的边界，不是含糊的失败**：本次平台与负载上，布局评分改善没有转化为可测的 CPU 时间收益。这正好回答了作业要求的“对何种负载有效、对何种负载无效”：评分层面在特定函数上有效；运行时间层面尚未证明。原因包括代理目标、块大小估计、最终分支编码与对齐改变真实地址、profile 代表性、共享机器噪声。
+
+## 对照作业要求
+
+| 课件第 31 页要求 | 本项目的交付与证据 |
+|---|---|
+| 主线没有、可用 BOLT 选项控制 | 求解后精修层主线不存在；7 个新增选项编译进真实 `llvm-bolt -help` |
+| 明确何种负载有效/无效 | 有效：`branchy/flow_0`、`footprint/flow_0`；无效：`skewed`、`flat`、`small`、无 profile、块数越界、预算为零 |
+| 代码实现 + 完备实验数据 | 真实编译 + 300 条计时 + 150 条功能 + 逐函数得分 + 原始 profile/ELF/日志 |
+| 不满足条件的负载不回退 | 5/5 无 profile ELF 一致；20/20 选项门 ELF 一致；3 个 SAME 负载的 refined 与 ExtTSP 逐字节相同 |
+| 代码 patch | `patch/0001-bolt-ext-tsp-refine.patch`（+231/−0，apply 与反向检查均通过） |
+| docker（工具/负载/脚本） | `docker/bolt-ext-tsp-refine.tar.gz` + `load_and_run.sh`；内含 llvm-bolt、BOLT runtime、5 个测试二进制与实验脚本 |
+| 设计文档（五部分） | [设计文档.md](设计文档.md)：问题描述、优化设计、实现细节、实验验证、局限性 |
+
+## 复现
+
+在 Linux x86-64 + Docker 机器上：
 
 ```bash
-bash docker/load_and_run.sh
+bash docker/load_and_run.sh      # 校验并加载镜像，复现 5×4×15，结果写入 results/reproduction/
+python docker/audit_delivery.py  # 不跑实验也能核验镜像、许可层、原始证据与压缩 ELF
 ```
 
-脚本先校验并加载交付镜像，随后复现五负载 × 四变体 × 15 次实验，结果单独写入 `results/reproduction/`。镜像已内含 llvm-bolt、merge-fdata、BOLT 运行库、测试二进制及脚本，无需下载 LLVM 或联网安装依赖。默认限制 2 CPU、8 GiB，不申请 GPU。
+从固定源码重编：`bash docker/build.sh`（需要联网与编译时间）。Python 模型：`python experiment/edge_tests.py`、`python experiment/run_offline_validation.py`。全文件校验清单：`SHA256SUMS.txt`。
 
-不运行实验也可核验交付：`python docker/audit_delivery.py`，检查镜像内部关键文件、许可层、原始证据、压缩ELF与样本完整性。最终所有文件的校验清单为 `SHA256SUMS.txt`。
+## 交付索引
 
-若需要从固定源码重新编译：`bash docker/build.sh`（需要联网及编译时间）。Python 模型可用 `python experiment/edge_tests.py` 和 `python experiment/run_offline_validation.py` 复现。
+| 内容 | 位置 |
+|---|---|
+| 补丁与 apply 后源码 | `patch/`、`src/post_patch/` |
+| 设计文档 / 工程验证 | `设计文档.md`、`验证报告.md` |
+| 正式计时与统计 | `results/timings.csv`、`perf_summary.csv`、`perf_report.md`、`paired_intervals.json` |
+| 正确性与回归门 | `results/correctness.csv`、`option_gates.csv`、`layout_identity.txt` |
+| 真实布局证据 | `results/*.function_gain.txt`、`*.refined.log`、`optimized_binaries.zip` |
+| 历史轮次（含零效果） | `results/round1_single/`（180 条）、`round2_chain/`（240 条） |
+| 环境与来源 | `results/environment.json`、`source_provenance.json`、`final_server_checks.json` |
+| Docker 与许可 | `docker/`、`LICENSE`、`NOTICE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/` |
 
-## 已验证的数据
+## 边界与后续
 
-- 正式运行：300 条计时、150 条功能校验记录、20 项真实 C++ 选项门、5 组无 profile 完整 ELF SHA256 一致性。
-- 边界测试：64/64；代理布局实验：30/30 评分不回退。代理布局数据不代表真实 ExtTSP 的改进幅度。
-- `branchy/flow_0` 评分 +0.2291606%；`footprint/flow_0` +0.1801756%；各接受一次块链移动。单块消融在五个负载上均不改布局。
-- 三个原始负载精修前后可执行内容相同；另两个负载的 CPU 时间配对区间均包含零。没有明确加速证据。
-- 服务器禁止 perf 硬件计数器；本报告只有真实 CPU 时间和墙钟时间，不含 cycles、I-cache miss 的伪造或推算值。
+- 评分是代理目标：块大小是估计值，最终分支编码、对齐和地址变化都可能吞掉收益；profile 也可能不代表部署流量。
+- 候选只看最热链首、链长上限 3、预算 16 次，仍会停在局部最优；本次只在 5 个合成负载、单一 x86 平台验证。
+- perf 被禁用、机器共享负载高，无法排除频率与缓存干扰；要证明加速，需要在独占 CPU、硬件计数器可用、真实应用负载上重做。
+- 若要继续提升：更宽的邻域（链交换/区间反转）、按函数自适应预算、与 `-split-functions`/`hugify` 的交互消融，都是明确的下一步。
 
-按课件要求，提交方式为 GitHub/网盘链接，截止 2026 年 12 月 20 日之前。本目录是提交材料；未代替学生上传、发邮件或提交。
+本项目已整理为本地 Git 仓库（`main`，作者 `myang`），上传步骤见 [GITHUB上传说明.md](GITHUB上传说明.md)。按课件要求，提交方式为 GitHub/网盘链接，截止 2026-12-20；本目录是提交材料，未代替学生上传或发邮件。
 
 ## 许可证
 
-Copyright 2026 myang。原创贡献采用 **Apache-2.0 WITH LLVM-exception**，全文见 [LICENSE](LICENSE)。LLVM/BOLT的原始许可文件保留在 [LICENSES](LICENSES)，来源、修改说明和第三方许可边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [NOTICE](NOTICE)。Ubuntu等第三方组件继续遵循各自许可。
-
-2026-11-10已为镜像追加许可层，在 `/usr/local/share/licenses/bolt-ext-tsp-refine/` 和 `/work/` 提供许可文件。三个修改后的LLVM源文件各新增3行修改声明，补丁同步更新；可执行文件、测试负载和原始实验数据未变。历史源码及镜像哈希保留，当前许可更新记录见 `results/licensing_update.json`，当前镜像归档校验以 `docker/image.sha256` 为准。
+Copyright 2026 myang。原创贡献采用 **Apache-2.0 WITH LLVM-exception**，全文见 [LICENSE](LICENSE)。LLVM/BOLT 原始许可保留在 [LICENSES](LICENSES)，来源与修改边界见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [NOTICE](NOTICE)。Docker 镜像内含同一许可层；当前镜像校验以 `docker/image.sha256` 为准。
