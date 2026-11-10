@@ -1,0 +1,13 @@
+{
+  "llvm_commit": "93941bb7d0382605754ab1d0912231d72f67ffe6",
+  "files": {
+    "llvm/LICENSE.TXT": {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/93941bb7d0382605754ab1d0912231d72f67ffe6/llvm/LICENSE.TXT",
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+    },
+    "bolt/LICENSE.TXT": {
+      "url": "https://raw.githubusercontent.com/llvm/llvm-project/93941bb7d0382605754ab1d0912231d72f67ffe6/bolt/LICENSE.TXT",
+      "sha256": "8d85c1057d742e597985c7d4e6320b015a9139385cff4cbae06ffc0ebe89afee"
+    }
+  }
+}

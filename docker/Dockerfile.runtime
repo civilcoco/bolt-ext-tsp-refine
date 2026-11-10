@@ -1,8 +1,13 @@
 # Package the CPU-only build already validated on Ubuntu 22.04.
 # Context: server-created image_context/, containing install/, bin/ and scripts.
+# Populate work/LICENSE, work/NOTICE, work/THIRD_PARTY_NOTICES.md and work/LICENSES/
+# from the delivery root before building with this packaging Dockerfile.
 FROM bolt-course-runtime-base:20261109
 ENV CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 COPY install/ /usr/local/
 COPY work/ /work/
+RUN mkdir -p /usr/local/share/licenses/bolt-ext-tsp-refine && \
+    cp /work/LICENSE /work/NOTICE /work/THIRD_PARTY_NOTICES.md /usr/local/share/licenses/bolt-ext-tsp-refine/ && \
+    cp -r /work/LICENSES /usr/local/share/licenses/bolt-ext-tsp-refine/
 WORKDIR /work
 ENTRYPOINT ["bash", "/work/run_experiment.sh"]

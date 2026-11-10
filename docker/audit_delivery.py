@@ -28,6 +28,21 @@ with ZipFile(results / 'optimized_binaries.zip') as binaries:
 
 payload = json.loads((results / 'runtime_payload_equivalence.json').read_text())['unchanged_runtime_sha256']
 targets = {name.replace('install/', 'usr/local/', 1): digest for name, digest in payload.items()}
+license_update = json.loads((results / 'licensing_update.json').read_text())
+assert license_update['image_sha256'] == expected_image
+smoke = json.loads((results / 'license_image_smoke.json').read_text())
+assert smoke['passed'] and not smoke['gpu_requested']
+assert smoke['image_sha256'] == expected_image
+assert smoke['image_id'] == license_update['image_id']
+assert smoke['file_verification']['system_notices_present']
+targets.update(license_update['layer_payload_sha256'])
+for target, digest in license_update['post_notice_source_sha256'].items():
+    assert hashlib.sha256((root / 'src/post_patch' / target).read_bytes()).hexdigest() == digest
+for relative in ['LICENSE', 'NOTICE', 'THIRD_PARTY_NOTICES.md',
+                 *[path.relative_to(root).as_posix() for path in (root / 'LICENSES').glob('*')]]:
+    digest = hashlib.sha256((root / relative).read_bytes()).hexdigest()
+    assert targets['work/' + relative] == digest
+    assert targets['usr/local/share/licenses/bolt-ext-tsp-refine/' + relative] == digest
 for relative in ['patch/0001-bolt-ext-tsp-refine.patch', 'experiment/ext_tsp_score.py',
                  'experiment/edge_tests.py', 'experiment/results/offline_validation.csv',
                  'workloads/branchy.c', 'workloads/bench.c']:
@@ -36,6 +51,7 @@ found = {}
 with tarfile.open(image, 'r:gz') as outer:
     manifest = json.load(outer.extractfile('manifest.json'))
     row = next(row for row in manifest if 'bolt-ext-tsp-refine:20261109' in row.get('RepoTags', []))
+    assert row['Layers'][:-1] == license_update['original_layers_preserved']
     for layer_name in row['Layers']:
         with tarfile.open(fileobj=outer.extractfile(layer_name), mode='r|') as layer:
             for member in layer:
@@ -57,7 +73,10 @@ report = {'image_sha256': expected_image, 'image_bytes': image.stat().st_size,
           'original_evidence_files': len(evidence), 'image_payload_hashes_checked': len(targets),
           'archived_elf_files': len(compact['entries']), 'formal_timing_rows': 300,
           'correctness_rows': 150, 'option_gates': 20, 'passed': True}
-(results / 'delivery_audit.json').write_text(json.dumps(report, indent=2))
+report['license_layer_verified'] = True
+report['licensed_image_id'] = license_update['image_id']
+report['licensed_image_cpu_smoke_passed'] = True
+(results / 'delivery_audit.json').write_bytes((json.dumps(report, indent=2) + '\n').encode('utf-8'))
 manifest_path = root / 'SHA256SUMS.txt'
 if '--seal' in sys.argv:
     lines = []
@@ -70,7 +89,7 @@ if '--seal' in sys.argv:
         excluded = excluded or path.name == '.env' or path.name.startswith('.env.')
         if not excluded and path.is_file() and path != manifest_path:
             lines.append(hashlib.sha256(path.read_bytes()).hexdigest() + '  ' + path.relative_to(root).as_posix())
-    manifest_path.write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    manifest_path.write_bytes(('\n'.join(lines) + '\n').encode('utf-8'))
     report['sealed_files'] = len(lines)
 elif manifest_path.exists():
     for line in manifest_path.read_text(encoding='utf-8').splitlines():

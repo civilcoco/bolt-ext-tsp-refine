@@ -4,6 +4,9 @@
 // See https://llvm.org/LICENSE.txt for license information.
 // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
 //
+// Modified by myang (2026-11-09): declare ExtTSP refinement statistics.
+// Modification notice added 2026-11-10; see THIRD_PARTY_NOTICES.md.
+//
 //===----------------------------------------------------------------------===//
 //
 // Interface to different basic block reordering algorithms.

@@ -1,7 +1,17 @@
 diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgorithm.cpp
 --- a/bolt/lib/Passes/ReorderAlgorithm.cpp
 +++ b/bolt/lib/Passes/ReorderAlgorithm.cpp
-@@ -15,7 +15,12 @@
+@@ -3,6 +3,9 @@
+ // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+ // See https://llvm.org/LICENSE.txt for license information.
+ // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++// Modified by myang (2026-11-09): add optional ExtTSP chain refinement.
++// Modification notice added 2026-11-10; see THIRD_PARTY_NOTICES.md.
+ //
+ //===----------------------------------------------------------------------===//
+ //
+@@ -15,7 +18,12 @@
  #include "bolt/Core/BinaryBasicBlock.h"
  #include "bolt/Core/BinaryFunction.h"
  #include "llvm/Support/CommandLine.h"
@@ -14,7 +24,7 @@ diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgor
  #include <queue>
  #include <random>
  #include <stack>
-@@ -46,6 +51,51 @@
+@@ -46,6 +54,51 @@
                               cl::init(42), cl::Hidden,
                               cl::cat(BoltOptCategory));
  
@@ -66,7 +76,7 @@ diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgor
  } // namespace opts
  
  namespace {
-@@ -63,6 +113,113 @@
+@@ -63,6 +116,113 @@
      return Seed;
    }
  };
@@ -180,7 +190,7 @@ diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgor
  
  } // namespace
  
-@@ -550,10 +707,68 @@
+@@ -550,10 +710,68 @@
    // Run the layout algorithm
    auto Result =
        codelayout::computeExtTspLayout(BlockSizes, BlockCounts, JumpCounts);
@@ -252,7 +262,17 @@ diff --git a/bolt/lib/Passes/ReorderAlgorithm.cpp b/bolt/lib/Passes/ReorderAlgor
 diff --git a/bolt/include/bolt/Passes/ReorderAlgorithm.h b/bolt/include/bolt/Passes/ReorderAlgorithm.h
 --- a/bolt/include/bolt/Passes/ReorderAlgorithm.h
 +++ b/bolt/include/bolt/Passes/ReorderAlgorithm.h
-@@ -251,6 +251,11 @@
+@@ -3,6 +3,9 @@
+ // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+ // See https://llvm.org/LICENSE.txt for license information.
+ // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++// Modified by myang (2026-11-09): declare ExtTSP refinement statistics.
++// Modification notice added 2026-11-10; see THIRD_PARTY_NOTICES.md.
+ //
+ //===----------------------------------------------------------------------===//
+ //
+@@ -251,6 +254,11 @@
                            BasicBlockOrder &Order) const override;
  };
  
@@ -267,7 +287,17 @@ diff --git a/bolt/include/bolt/Passes/ReorderAlgorithm.h b/bolt/include/bolt/Pas
 diff --git a/bolt/lib/Passes/BinaryPasses.cpp b/bolt/lib/Passes/BinaryPasses.cpp
 --- a/bolt/lib/Passes/BinaryPasses.cpp
 +++ b/bolt/lib/Passes/BinaryPasses.cpp
-@@ -489,6 +489,8 @@
+@@ -3,6 +3,9 @@
+ // Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
+ // See https://llvm.org/LICENSE.txt for license information.
+ // SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++// Modified by myang (2026-11-09): print ExtTSP refinement statistics.
++// Modification notice added 2026-11-10; see THIRD_PARTY_NOTICES.md.
+ //
+ //===----------------------------------------------------------------------===//
+ //
+@@ -489,6 +492,8 @@
           << FunctionEditDistance.lookup(&Function) << "\n\n";
      }
    }

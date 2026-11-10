@@ -17,7 +17,7 @@ git push -u origin main
 
 3. 上传完成后，检查 GitHub 上能看到 `README.md`、设计文档、`results/` 和 `docker/bolt-ext-tsp-refine.tar.gz`。课程提交使用仓库链接；若设为私有仓库，需要让老师有访问权限。
 
-Docker 归档为78,045,528字节（约74.43 MiB），在普通 Git 的 GitHub 单文件100 MiB限制内；上传可能出现50 MiB以上文件的提示。本次直接跟踪文件，未使用 Git LFS。请用 `git push`，不要用网页逐文件上传。
+Docker 归档为78,040,175字节（约74.42 MiB），在普通 Git 的 GitHub 单文件100 MiB限制内；上传可能出现50 MiB以上文件的提示。本次直接跟踪文件，未使用 Git LFS。请用 `git push`，不要用网页逐文件上传。
 
 ## 校验和复现
 

@@ -1,0 +1,21 @@
+BOLT ExtTSP chain refinement course project
+Copyright 2026 myang
+
+Original project contributions are licensed under Apache-2.0 WITH
+LLVM-exception; see LICENSE. This notice does not replace the licenses of
+third-party components or claim ownership of their work.
+
+This distribution includes modified LLVM/BOLT source, LLVM/BOLT binaries
+and runtime libraries based on llvm-project commit
+93941bb7d0382605754ab1d0912231d72f67ffe6.
+Copyright remains with the LLVM Project and its respective contributors.
+The complete upstream LLVM and BOLT license files, including the legacy
+LLVM terms, are preserved under LICENSES/.
+
+Project changes made on 2026-11-09 add optional score-guarded contiguous-chain
+refinement after BOLT's ExtTSP layout, command-line controls, and statistics.
+Licensing notices were added on 2026-11-10. See THIRD_PARTY_NOTICES.md for
+the modified paths, attribution, and the scope of the repository license.
+
+This is an independent course project; it is not an official LLVM release
+and is not endorsed by the LLVM Project.

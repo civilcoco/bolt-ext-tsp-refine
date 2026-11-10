@@ -39,5 +39,10 @@ COPY workloads/ /work/workloads/
 COPY docker/*.py docker/*.sh /work/
 COPY experiment/ /work/experiment/
 COPY patch/ /work/patch/
+COPY LICENSE NOTICE THIRD_PARTY_NOTICES.md /work/
+COPY LICENSES/ /work/LICENSES/
+RUN mkdir -p /usr/local/share/licenses/bolt-ext-tsp-refine && \
+    cp /work/LICENSE /work/NOTICE /work/THIRD_PARTY_NOTICES.md /usr/local/share/licenses/bolt-ext-tsp-refine/ && \
+    cp -r /work/LICENSES /usr/local/share/licenses/bolt-ext-tsp-refine/
 WORKDIR /work
 ENTRYPOINT ["bash", "/work/run_experiment.sh"]

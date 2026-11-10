@@ -1,0 +1,17 @@
+{
+  "date": "2026-11-10",
+  "host": "server3 CPU only",
+  "image_id": "sha256:a510feb101069033423e1e4c36b28c57332dcd241140e1448c422b2d2f6c39aa",
+  "image_sha256": "6da2aad264cc05c84e4ad03051c8a94006f1d3f9dd23da00ef40ee6d81d59f47",
+  "docker_load_output": "Loaded image: bolt-ext-tsp-refine:20261109",
+  "file_verification": {
+    "matched": 26,
+    "system_notices_present": true
+  },
+  "smoke_workload": "footprint",
+  "smoke_iterations": 10000,
+  "smoke_repeats": 1,
+  "experiment_log": "[footprint] profile and variants\nmeasured repeat 1/1\ncompleted: /work/results",
+  "gpu_requested": false,
+  "passed": true
+}
