@@ -1,20 +1,19 @@
 # 实验数据索引
 
-主目录是最终五负载、四变体、15重复的正式CPU实验：300条计时、150条功能记录、20项选项门、5组无profile一致性检查。
+本目录保存 `bolt-ext-tsp-refine` 的正式 CPU 实验数据、历史迭代轮次与交付审计证据。主目录对应最终 5 负载 × 4 变体 × 15 重复的正式实验，包含 300 条正式计时、150 条功能校验、20 项选项回归门以及 5 组无 profile 一致性检查。
 
-- `perf_report.md` / `perf_summary.csv`：CPU纳秒与墙钟纳秒；服务器不允许硬件perf事件。
-- `timings.csv`：全部原始样本；`paired_intervals.json`：配对bootstrap区间。
-- `correctness.csv` / `option_gates.csv` / `layout_identity.txt`：功能和二进制一致性证据。
-- `*.fdata` / `*.log` / `*.function_gain.txt`：profile、优化日志、逐函数评分变化。
-- `environment.json`：CPU、版本、迭代数、绑核、负载、计量方式。
-- `source_provenance.json` / `final_server_checks.json`：源码哈希与真实C++验证。
-- `round1_single/`：原单块版本首轮，180条计时，全部布局不变。
-- `round2_chain/`：块链版本第二轮，240条计时，branchy布局变化但无明确加速。
-- `smoke/`：导出镜像重新加载后的短输入复现，不混入正式计时。
-- `optimized_binaries.zip`：全部原始ELF证据的压缩存档，解压到本目录可恢复原相对路径；逐文件哈希见 `optimized_binaries_manifest.json`。正式复现仍由镜像重新生成二进制。
-- `runtime_payload_equivalence.json`：最终封装仅更新离线验证资料、清除缓存；工具、负载和测量脚本与正式运行镜像哈希相同。
-- `licensing_update.json`：2026-11-10追加许可层和源码修改声明的哈希记录；`source_provenance.json`保持原编译时源码哈希，许可更新后的源码哈希单独记录。
-- `license_image_smoke.json`：含许可的新镜像加载、文件校验和CPU运行验证，未混入正式计时；后续清理见 `cleanup_report.md`。
-- `evidence_manifest.json`：服务器回传证据的原始字节校验。后续更新的说明文档和本地补充验证以最终 `SHA256SUMS.txt` 为准。
+- `perf_report.md` / `perf_summary.csv`：主指标 CPU 纳秒（`user + system`）与墙钟纳秒汇总（实验服务器禁用硬件 `perf` 事件）。
+- `timings.csv` / `paired_intervals.json`：300 条原始采样计时与配对 `refined / ext_tsp` 4000 次 bootstrap 95% 置信区间。
+- `correctness.csv` / `option_gates.csv` / `layout_identity.txt`：功能等价性、选项门控与完整 ELF 哈希一致性记录。
+- `*.fdata` / `*.log` / `*.function_gain.txt`：BOLT 采样 profile、优化过程日志与逐函数布局评分变化明细。
+- `environment.json`：测试主机 CPU 型号、内核版本、容器配置、绑核信息与计量方式快照。
+- `source_provenance.json` / `final_server_checks.json`：编译时刻源码哈希与服务端 C++ 校验记录。
+- `round1_single/`：首轮单块精修实验记录（180 条计时，全部负载布局保持 `SAME`）。
+- `round2_chain/`：第二轮 1–3 块链实验记录（240 条计时，`branchy` 产生布局变化）。
+- `smoke/`：容器镜像重新加载后的短输入冒烟复现记录（独立于正式计时）。
+- `optimized_binaries.zip` / `optimized_binaries_manifest.json`：全部正式实验产出 ELF 文件的压缩存档与逐文件校验清单，正式复现时由镜像重新生成。
+- `runtime_payload_equivalence.json` / `licensing_update.json` / `license_image_smoke.json`：最终容器镜像中可执行运行时等价性校验、许可层追加记录与加载后冒烟测试结果。
+- `evidence_manifest.json`：核心实验产物的原始字节长度与 SHA-256 校验清单。
+- `cleanup_report.md`：编译与实验完成后的临时构建产物清理记录。
 
-评分改善不等于实际加速。五个负载的配对时间区间均包含零；同一二进制之间的时间差是噪声。详见上一级设计文档。
+说明：在当前共享服务器环境下，布局评分改善未转化为超出测量噪声的运行时间加速（五个负载的配对时间区间均跨越零）；详细分析见上级 [设计文档.md](../设计文档.md)。
